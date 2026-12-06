@@ -1,6 +1,9 @@
 import tkinter as tk
+from tkinter import ttk, messagebox
 from datetime import date, datetime, timedelta
 import json
+
+BG = "#FAF8FB"
 
 DATA_FILE = "studyflow_tasks.json"
 
@@ -19,3 +22,27 @@ def read_tasks():
         ]
 
 tasks = read_tasks()
+
+class StudyFlow(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("StudyFlow | Study Planner")
+        self.geometry("1180x760")
+        self.minsize(960, 650)
+        self.configure(bg=BG)
+        self.current_page = "Dashboard"
+        self._styles()
+        self._layout()
+        self.show_dashboard()
+
+    def save(self):
+        try:
+            with open(DATA_FILE, "w", encoding="utf-8") as f:
+                json.dump(tasks, f, ensure_ascii=False, indent=2)
+        except OSError as exc:
+            messagebox.showerror("Could not save", str(exc))
+
+if __name__ == "__main__":
+    StudyFlow().mainloop()
+
+
