@@ -35,6 +35,17 @@ class StudyFlow(tk.Tk):
         self._layout()
         self.show_dashboard()
 
+    def navigate(self, page):
+        self.current_page = page
+        {"Dashboard": self.show_dashboard, "My Tasks": self.show_tasks,
+         "Weekly Planner": self.show_planner, "Progress": self.show_progress}[page]()
+
+    def heading(self, title, subtitle):
+        tk.Label(self.content, text=title, bg=BG, fg=INK,
+                 font=(FONT, 22, "bold")).pack(anchor="w")
+        tk.Label(self.content, text=subtitle, bg=BG, fg=MUTED,
+                 font=(FONT, 10)).pack(anchor="w", pady=(5, 20))
+        
     def save(self):
         try:
             with open(DATA_FILE, "w", encoding="utf-8") as f:
