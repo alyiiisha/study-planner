@@ -40,11 +40,27 @@ class StudyFlow(tk.Tk):
         {"Dashboard": self.show_dashboard, "My Tasks": self.show_tasks,
          "Weekly Planner": self.show_planner, "Progress": self.show_progress}[page]()
 
+   def clear(self):
+        for w in self.content.winfo_children():
+            w.destroy()
+        for name, btn in self.nav.items():
+            btn.configure(bg=PINK if name == self.current_page else SIDEBAR) 
+
     def heading(self, title, subtitle):
         tk.Label(self.content, text=title, bg=BG, fg=INK,
                  font=(FONT, 22, "bold")).pack(anchor="w")
         tk.Label(self.content, text=subtitle, bg=BG, fg=MUTED,
                  font=(FONT, 10)).pack(anchor="w", pady=(5, 20))
+
+    def panel(self, parent, bg=WHITE, padx=20, pady=18):
+        return tk.Frame(parent, bg=bg, padx=padx, pady=pady,
+                        highlightbackground=LINE, highlightthickness=1)
+
+    def button(self, parent, text, command, bg=INK, fg=WHITE):
+        return tk.Button(parent, text=text, command=command, bg=bg, fg=fg,
+                         activebackground=bg, activeforeground=fg,
+                         relief="flat", bd=0, padx=15, pady=9,
+                         font=(FONT, 9, "bold"), cursor="hand2")
         
     def save(self):
         try:
