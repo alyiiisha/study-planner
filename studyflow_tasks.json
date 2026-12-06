@@ -61,5 +61,14 @@
     "due_date": "2026-12-06",
     "priority": "Medium",
     "done": true
+  },
+  {
+    "id": "a7d7a0c955ee4339a9bb9376a3851dd3",
+    "title": "TUGAS ERIC",
+    "subject": "Mathematics",
+    "description": "tugas eric robert",
+    "due_date": "2026-12-12",
+    "priority": "High",
+    "done": false
   }
 ]
