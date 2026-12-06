@@ -1,32 +1,65 @@
 [
   {
+    "id": "5910875fa7b1492693bc6ef6ed72a0a1",
     "title": "Review calculus limits",
     "subject": "Mathematics",
-    "due": "2026-12-06",
+    "description": "",
+    "due_date": "2026-12-06",
+    "priority": "Medium",
     "done": true
   },
   {
+    "id": "bba7dabdc57e45129bf751201f4fe60a",
     "title": "Work on DDP project",
     "subject": "Programming",
-    "due": "2026-12-08",
+    "description": "",
+    "due_date": "2026-12-08",
+    "priority": "Medium",
     "done": true
   },
   {
+    "id": "3e832db4243446bc92ff9542106ba318",
     "title": "Read lecture notes",
     "subject": "General",
-    "due": "2026-12-09",
+    "description": "",
+    "due_date": "2026-12-09",
+    "priority": "Medium",
     "done": true
   },
   {
+    "id": "5c67ede412d047dbbaf3f9342bf895a3",
     "title": "tes4",
     "subject": "General",
-    "due": "2026-12-06",
+    "description": "",
+    "due_date": "2026-12-06",
+    "priority": "Medium",
     "done": true
   },
   {
+    "id": "9d0265e9dc9c4ca0a4418d945894edb9",
     "title": "tes",
     "subject": "General",
-    "due": "2026-12-05",
+    "description": "",
+    "due_date": "2026-12-05",
+    "priority": "Medium",
+    "done": true
+  },
+  {
+    "id": "15a5ab7ba4474a06b7ce310961a7774c",
+    "title": "Hasanunidin",
+    "subject": "General",
+    "description": "",
+    "due_date": "2026-12-08",
+    "priority": "Medium",
+    "done": true
+  },
+  {
+    "id": "3143f4c55ebd41ab8e6f21416b8f5345",
+    "title": "hasan",
+    "subject": "General",
+    "description": "",
+    "due_date": "2026-12-06",
+    "priority": "Medium",
     "done": true
   }
 ]
