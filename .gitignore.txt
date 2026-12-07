@@ -1,0 +1,21 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# File sementara & backup otomatis StudyFlow
+*.bak
+*.tmp
+*.corrupt-*
+.studyflow-*.tmp
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
