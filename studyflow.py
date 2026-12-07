@@ -5,7 +5,8 @@ import uuid
 import shutil
 import tempfile
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
+import studyflow_addons as addons
 from datetime import date, datetime, timedelta
 
 # ───────────────────────── Tema ─────────────────────────
@@ -507,7 +508,9 @@ class TaskDialog(tk.Toplevel):
             make_button(quick, text, lambda d=days: self.due_var.set(
                 (date.today() + timedelta(days=d)).isoformat()),
                 bg=SIDEBAR, fg=INK, padx=10, pady=5, size=8).pack(side="left", padx=(0, 6))
-
+        make_button(quick, "📅 Pick date", self._open_calendar,
+                    bg=PINK, fg=PINK_DARK, padx=10, pady=5, size=8).pack(side="left")
+            
         tk.Label(self, textvariable=self.error_var, bg=WHITE, fg=RED, anchor="w",
                  justify="left", wraplength=380,
                  font=(FONT, 9, "bold")).pack(fill="x", pady=(0, 8))
@@ -558,6 +561,11 @@ class TaskDialog(tk.Toplevel):
             else:
                 b.configure(bg=ROW, fg=MUTED)
 
+    def _open_calendar(self):
+        addons.DatePickerDialog(
+            self, parse_date(self.due_var.get()),
+            on_pick=lambda iso: self.due_var.set(iso), font_name=FONT)
+
     def submit(self):
         data, field, message = validate_task_input(
             self.title_var.get(), self.subject_var.get(), self.due_var.get(),
@@ -591,7 +599,15 @@ class StudyFlow(tk.Tk):
         self.f_status = tk.StringVar(value=STATUS_OPTIONS[0])
         self.f_sort = tk.StringVar(value=SORT_OPTIONS[0])
         self.f_search.trace_add("write", lambda *a: self._on_filter_change())
-
+        self.pomodoro = addons.PomodoroController(self, font_name=FONT)
+        self.bind("<Control-n>", self._shortcut_add)
+        self.bind("<Control-N>", self._shortcut_add)
+        self.bind("<Control-f>", self._shortcut_search)
+        self.bind("<Control-F>", self._shortcut_search)
+        for key, page in [("1", "Dashboard"), ("2", "My Tasks"),
+                     ("3", "Weekly Planner"), ("4", "Progress"),
+                     ("5", "Focus Timer")]:
+            self.bind(f"<Control-Key-{key}>", lambda e, p=page: self.navigate(p))
         self._styles()
         self._layout()
         self.show_dashboard()
@@ -643,7 +659,8 @@ class StudyFlow(tk.Tk):
 
         self.nav = {}
         for name, icon in [("Dashboard", "▦"), ("My Tasks", "☑"),
-                           ("Weekly Planner", "▤"), ("Progress", "◔")]:
+                      ("Weekly Planner", "▤"), ("Progress", "◔"),
+                      ("Focus Timer", "◷")]:
             btn = tk.Label(self.sidebar, text=f"  {icon}   {name}", bg=SIDEBAR, fg=INK,
                            font=(FONT, 10, "bold"), anchor="w", padx=14, pady=11,
                            cursor="hand2")
@@ -680,9 +697,10 @@ class StudyFlow(tk.Tk):
         self.scroll.canvas.yview_moveto(y)
 
     def _render(self):
-        {"Dashboard": self.show_dashboard, "My Tasks": self.show_tasks,
-         "Weekly Planner": self.show_planner, "Progress": self.show_progress
-         }[self.current_page]()
+     {"Dashboard": self.show_dashboard, "My Tasks": self.show_tasks,
+      "Weekly Planner": self.show_planner, "Progress": self.show_progress,
+      "Focus Timer": self.show_timer
+      }[self.current_page]()
 
     def clear(self):
         for w in self.content.winfo_children():
@@ -777,9 +795,11 @@ class StudyFlow(tk.Tk):
         mid.pack(side="left", fill="x", expand=True, padx=(10, 8))
         line = tk.Frame(mid, bg=bg)
         line.pack(fill="x")
-        tk.Label(line, text=task["title"], bg=bg, fg=MUTED if done else INK,
-                 font=(FONT, 10, "bold overstrike" if done else "bold")
-                 ).pack(side="left", padx=(0, 8))
+        title_lbl = tk.Label(line, text=task["title"], bg=bg, fg=MUTED if done else INK,
+                             cursor="hand2",
+                             font=(FONT, 10, "bold overstrike" if done else "bold"))
+        title_lbl.pack(side="left", padx=(0, 8))
+        title_lbl.bind("<Button-1>", lambda e, t=task: self.view_task(t))
         chip(line, task["subject"], SIDEBAR, SUBJECT_FG).pack(side="left", padx=(0, 4))
         chip(line, task["priority"], pbg, pfg).pack(side="left")
         if task["description"].strip():
@@ -914,10 +934,11 @@ class StudyFlow(tk.Tk):
             cb.bind("<<ComboboxSelected>>", self._on_filter_change)
 
         label(0, "Search title or subject")
-        tk.Entry(grid, textvariable=self.f_search, font=(FONT, 10), relief="flat",
-                 bg=ROW, fg=INK, insertbackground=INK, highlightthickness=1,
-                 highlightbackground=LINE, highlightcolor=PINK_DARK
-                 ).grid(row=1, column=0, sticky="ew", padx=(0, 10), ipady=6)
+        self.search_entry = tk.Entry(
+         grid, textvariable=self.f_search, font=(FONT, 10), relief="flat",
+         bg=ROW, fg=INK, insertbackground=INK, highlightthickness=1,
+         highlightbackground=LINE, highlightcolor=PINK_DARK)
+        self.search_entry.grid(row=1, column=0, sticky="ew", padx=(0, 10), ipady=6)
         label(1, "Subject")
         combo(1, self.f_subject, [ALL_SUBJECTS] + subjects)
         label(2, "Priority")
@@ -931,10 +952,18 @@ class StudyFlow(tk.Tk):
         meta.pack(fill="x", pady=(12, 0))
         self.count_label = tk.Label(meta, text="", bg=WHITE, fg=MUTED, font=(FONT, 9))
         self.count_label.pack(side="left")
-        reset = tk.Label(meta, text="Reset filters", bg=WHITE, fg=BLUE_DARK,
-                         font=(FONT, 9, "bold"), cursor="hand2")
-        reset.pack(side="right")
-        reset.bind("<Button-1>", lambda e: self.reset_filters())
+        actions_bar = tk.Frame(meta, bg=WHITE)
+        actions_bar.pack(side="right")
+        for label_txt, color, cmd in [
+         ("Export CSV", GREEN_DARK, self.export_csv),
+         ("Import JSON", BLUE_DARK, self.import_json),
+         ("Clear completed", RED, self.clear_completed),
+         ("Reset filters", MUTED, self.reset_filters),
+     ]:
+         btn = tk.Label(actions_bar, text=label_txt, bg=WHITE, fg=color,
+                        font=(FONT, 9, "bold"), cursor="hand2")
+         btn.pack(side="left", padx=(14, 0))
+         btn.bind("<Button-1>", lambda e, fn=cmd: fn())
 
         self.task_list = self.panel(self.content)
         self.task_list.pack(fill="x")
@@ -1062,6 +1091,11 @@ class StudyFlow(tk.Tk):
                                  wraplength=80, anchor="w", cursor="hand2",
                                  font=(FONT, 9, "bold overstrike" if t["done"] else "bold"))
                 title.pack(fill="x", pady=(2, 0))
+                def _fit_wrap(e, lbl=title):
+                 new_w = max(75, e.width - 18)
+                 if abs(int(lbl.cget("wraplength")) - new_w) > 4:
+                     lbl.configure(wraplength=new_w)
+                card.bind("<Configure>", _fit_wrap)
                 title.bind("<Button-1>", lambda e, task=t: self.edit_task(task))
                 tk.Label(card, text=t["subject"], bg=cbg, fg=SUBJECT_FG,
                          font=(FONT, 7, "bold")).pack(anchor="w")
@@ -1133,6 +1167,71 @@ class StudyFlow(tk.Tk):
                 ("Still to do", total - done, AMBER, AMBER_DARK)]:
             self.stat_card(side, label, value, bg, accent).pack(fill="x", pady=(0, 12))
 
+    def _shortcut_add(self, _event=None):
+        if any(isinstance(w, tk.Toplevel) for w in self.winfo_children()):
+            return
+        self.add_task()
+
+    def _shortcut_search(self, _event=None):
+        if self.current_page != "My Tasks":
+            self.navigate("My Tasks")
+        if hasattr(self, "search_entry") and self.search_entry.winfo_exists():
+            self.search_entry.focus_set()
+            self.search_entry.select_range(0, "end")
+
+    def view_task(self, task):
+        due_text, due_color = due_label(task)
+        addons.TaskDetailDialog(
+            self, task, due_text, due_color, PRIORITY_STYLE,
+            on_edit=self.edit_task, on_toggle=self.toggle, font_name=FONT)
+
+    def export_csv(self):
+        if not self.tasks:
+            messagebox.showinfo("Export CSV", "Belum ada tugas untuk diekspor.", parent=self)
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self, title="Export tasks to CSV",
+            defaultextension=".csv", initialfile="studyflow_tasks.csv",
+            filetypes=[("CSV files", "*.csv")])
+        if not path:
+            return
+        err = addons.export_tasks_csv(self.tasks, path)
+        if err:
+            messagebox.showerror("Export failed", err, parent=self)
+        else:
+            messagebox.showinfo("Export berhasil", f"Tugas disimpan ke:\n{path}", parent=self)
+
+    def import_json(self):
+        path = filedialog.askopenfilename(
+            parent=self, title="Import tasks from JSON",
+            filetypes=[("JSON files", "*.json")])
+        if not path:
+            return
+        added, err = addons.import_tasks_json(self.store, path, normalize_task)
+        if err:
+            messagebox.showerror("Import failed", err, parent=self)
+            return
+        self.refresh()
+        messagebox.showinfo("Import selesai",
+                            f"{added} tugas baru berhasil diimpor.", parent=self)
+
+    def clear_completed(self):
+        done_count = sum(1 for t in self.tasks if t["done"])
+        if done_count == 0:
+            messagebox.showinfo("Clear completed",
+                                "Tidak ada tugas selesai untuk dihapus.", parent=self)
+            return
+        if messagebox.askyesno("Clear completed",
+                               f"Hapus {done_count} tugas yang sudah selesai?\n"
+                               "Tindakan ini tidak dapat dibatalkan.",
+                               icon="warning", default="no", parent=self):
+            _, err = addons.clear_completed_tasks(self.store)
+            self._after_change(err)
+
+    def show_timer(self):
+        self.current_page = "Focus Timer"
+        self.clear()
+        self.pomodoro.render()
 
 if __name__ == "__main__":
     try:
